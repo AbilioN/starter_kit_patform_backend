@@ -1,0 +1,108 @@
+# The customer platform (docs/29). Joins the backend's network, like the AI
+# worker does, so the CRM reaches this API at http://platform-api:8010 and
+# this API reaches the CRM at http://webserver. The backend stack must be up
+# first (`cd ../starter_kit_backend && docker compose up -d`): an external
+# network has to exist before anything can join it.
+name: starter_kit_platform
+
+services:
+  platform-api:
+    build:
+      context: .
+      target: dev
+    container_name: starter_kit_platform_api
+    restart: unless-stopped
+    # Generates keys/platform.pem when missing, migrates, then `tsx watch`.
+    command: ["sh", "-c", "npm run keys && npm run db:migrate && npm run dev"]
+    ports:
+      - "8010:8010"
+    env_file:
+      - path: .env
+        required: false
+    # Only what differs inside the container. Everything else defaults to the
+    # local-stack values in src/config.ts, and `.env` may override it.
+    environment:
+      DATABASE_URL: postgres://platform:platform@platform-db:5432/platform
+      TEST_DATABASE_URL: postgres://platform:platform@platform-db-test:5432/platform_test
+      # Every request from the host arrives from the same Docker gateway
+      # address, so the three clients' e2e suites share one bucket locally.
+      # Production keeps the code default (10).
+      RATE_LIMIT_AUTH_PER_MINUTE: ${RATE_LIMIT_AUTH_PER_MINUTE:-120}
+    volumes:
+      # Source bind-mounted: edits apply on save, no rebuild. node_modules
+      # stays the image's (anonymous volume); after changing package.json run
+      # `docker compose up -d --build -V platform-api` (-V renews it).
+      - ./:/app
+      - /app/node_modules
+    depends_on:
+      platform-db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    networks:
+      - default
+      - backend
+
+  platform-db:
+    image: postgres:16-alpine
+    container_name: starter_kit_platform_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: platform
+      POSTGRES_DB: platform
+    ports:
+      # For psql and drizzle-kit from the host; 5432 is left to anything else.
+      - "5433:5432"
+    volumes:
+      - platform_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - default
+
+  # The Vitest database: throwaway (tmpfs) and unsafe-but-fast, never the dev data.
+  platform-db-test:
+    image: postgres:16-alpine
+    container_name: starter_kit_platform_db_test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: platform
+      POSTGRES_DB: platform_test
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+    ports:
+      - "5434:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d platform_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - default
+
+  # Catches every e-mail: UI and REST API on http://localhost:8025, SMTP on 1025.
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: starter_kit_platform_mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    networks:
+      - default
+      - backend
+
+volumes:
+  platform_db_data:
+
+networks:
+  default: {}
+  backend:
+    name: starter_kit_backend_starter_kit_backend_network
+    external: true

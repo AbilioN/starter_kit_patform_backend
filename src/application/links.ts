@@ -22,13 +22,22 @@ export function portalApiBaseUrl(ctx: AppContext, tenant: string, business: Busi
   return `${crmPublicBase(business?.crmBaseUrl ?? ctx.config.crm.publicBaseUrl, tenant)}/api/portal/v1`;
 }
 
+/**
+ * Who may open a business's portal: a client, and since docs/32 §5.1 an
+ * interested person too (a prospect, who sees only its proposals; the CRM
+ * decides what a prospect reaches). An ended relationship may not.
+ */
+export function opensPortal(level: LinkLevel): boolean {
+  return level === 'client' || level === 'interested';
+}
+
 export function toLinkView(ctx: AppContext, link: LinkRow, business: BusinessRow | null): LinkView {
   return {
     tenant: link.tenant,
     level: link.level,
     business: business ? toBusinessView(business) : placeholderBusinessView(link.tenant),
     portal:
-      link.level === 'client' ? { api_base_url: portalApiBaseUrl(ctx, link.tenant, business), tenant: link.tenant } : null,
+      opensPortal(link.level) ? { api_base_url: portalApiBaseUrl(ctx, link.tenant, business), tenant: link.tenant } : null,
   };
 }
 
@@ -98,8 +107,8 @@ export async function upsertLinkAsClient(db: Executor, accountId: string, tenant
 }
 
 /**
- * `POST /v1/businesses/{tenant}/portal-token`: only a `client` gets one
- * (docs/29 §3.1, portal token).
+ * `POST /v1/businesses/{tenant}/portal-token`: a `client` or an `interested`
+ * person gets one (docs/29 §3.1, widened by docs/32 §5.1); nobody else.
  */
 export async function mintPortalToken(
   ctx: AppContext,
@@ -107,7 +116,7 @@ export async function mintPortalToken(
   tenant: string,
 ): Promise<{ token: string; expires_in: number; api_base_url: string; tenant: string }> {
   const link = await findLink(ctx.db, accountId, tenant);
-  if (!link || link.level !== 'client') {
+  if (!link || !opensPortal(link.level)) {
     throw new AppError(403, 'not_a_client', 'You are not a client of this business.');
   }
   const business = await findBusiness(ctx.db, tenant);

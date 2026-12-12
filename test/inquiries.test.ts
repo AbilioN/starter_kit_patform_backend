@@ -86,7 +86,7 @@ describe('POST /v1/directory/{tenant}/inquiries', () => {
           logo_url: null,
           primary_color: '#123456',
         },
-        portal: null,
+        portal: { api_base_url: 'http://localhost:8006/api/portal/v1', tenant: 'tenant-a' },
       },
     });
 

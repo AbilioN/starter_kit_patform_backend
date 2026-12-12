@@ -156,8 +156,9 @@ Any authenticated route: 401 `unauthenticated` (no token), `invalid_token`,
 
 A **business** is `{ tenant, name, kind, description, city, logo_url, primary_color }`.
 A **link** is `{ tenant, level, business, portal }`, `level` one of
-`interested | client | ended`, `portal` = `{ api_base_url, tenant }` only at
-`client`.
+`interested | client | ended`, `portal` = `{ api_base_url, tenant }` at
+`client` and at `interested` (a prospect, who sees only proposals: docs/32
+§5.1), never at `ended`.
 
 **When the CRM answers badly** (inquiry, invitation accept): unreachable,
 timeout, 408, 429 or 5xx → 502 `crm_unavailable`; 401/403 (the CRM refused the

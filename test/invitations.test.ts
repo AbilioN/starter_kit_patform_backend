@@ -123,7 +123,7 @@ describe('POST /v1/invitations/{token}/accept', () => {
         tenant: 'tenant-a',
         level: 'interested',
         business: expect.objectContaining({ tenant: 'tenant-a', name: 'Quinta A' }),
-        portal: null,
+        portal: expect.objectContaining({ tenant: 'tenant-a' }),
       },
     });
 

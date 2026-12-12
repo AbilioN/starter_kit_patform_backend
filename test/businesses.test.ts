@@ -49,7 +49,8 @@ describe('GET /v1/businesses', () => {
         logo_url: null,
         primary_color: '#111111',
       },
-      portal: null,
+      // A prospect opens the portal too (docs/32 §5.1); the CRM decides what they see.
+      portal: { api_base_url: 'http://localhost:8006/api/portal/v1', tenant: 'tenant-a' },
     });
     // An unlisted business still shows to its client; its profile names the CRM's public address.
     expect(byTenant['tenant-b']).toMatchObject({
@@ -67,17 +68,23 @@ describe('GET /v1/businesses', () => {
 });
 
 describe('POST /v1/businesses/{tenant}/portal-token', () => {
-  it('answers 403 not_a_client without a link, or at interested or ended', async () => {
+  it('answers 403 not_a_client without a link, or at ended', async () => {
     const session = await signUp(t);
     expect(json(await portalToken('tenant-a', session.access_token)).code).toBe('not_a_client');
 
-    await seedLink(t.ctx, { accountId: session.account.id, tenant: 'tenant-a', level: 'interested' });
-    const interested = await portalToken('tenant-a', session.access_token);
-    expect(interested.statusCode).toBe(403);
-    expect(json(interested).code).toBe('not_a_client');
-
     await seedLink(t.ctx, { accountId: session.account.id, tenant: 'tenant-b', level: 'ended' });
-    expect((await portalToken('tenant-b', session.access_token)).statusCode).toBe(403);
+    const ended = await portalToken('tenant-b', session.access_token);
+    expect(ended.statusCode).toBe(403);
+    expect(json(ended).code).toBe('not_a_client');
+  });
+
+  it('mints a portal token for an interested person, a prospect (docs/32 §5.1)', async () => {
+    const session = await signUp(t);
+    await seedLink(t.ctx, { accountId: session.account.id, tenant: 'tenant-a', level: 'interested' });
+
+    const response = await portalToken('tenant-a', session.access_token);
+    expect(response.statusCode).toBe(200);
+    expect(json(response)).toMatchObject({ tenant: 'tenant-a', expires_in: 900 });
   });
 
   it('mints a portal token at client, with exactly the claims of docs/29 §3.1', async () => {

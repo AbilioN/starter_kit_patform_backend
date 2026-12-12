@@ -29,7 +29,15 @@ async function findByToken(db: Executor, token: string): Promise<InvitationRow> 
 export async function createInvitation(
   ctx: AppContext,
   tx: Executor,
-  input: { tenant: string; invitationId: string; contactRef: string; email: string; name: string; locale: Locale },
+  input: {
+    tenant: string;
+    invitationId: string;
+    contactRef: string;
+    email: string;
+    name: string;
+    locale: Locale;
+    proposalTitle?: string | null;
+  },
 ): Promise<void> {
   const token = randomBytes(32).toString('base64url');
   const expiresAt = new Date(Date.now() + INVITATION_TTL_MS);
@@ -59,6 +67,7 @@ export async function createInvitation(
       token,
       expiresAt,
       locale: input.locale,
+      proposalTitle: input.proposalTitle ?? null,
     }),
   );
 }

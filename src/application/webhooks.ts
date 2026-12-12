@@ -51,6 +51,9 @@ const invitationSchema = z.object({
   name: z.string().trim().min(1).max(200),
   locale: z.string().max(20).nullish(),
   invitation_id: z.guid(),
+  // docs/32 §4.1: an invitation sent because a proposal is waiting.
+  reason: z.enum(['proposal']).nullish(),
+  proposal_title: z.string().trim().min(1).max(160).nullish(),
 });
 
 const relationshipSchema = z.object({
@@ -152,6 +155,7 @@ function prepare(
           email: invitation.email,
           name: invitation.name,
           locale: normalizeLocale(invitation.locale) ?? DEFAULT_LOCALE,
+          proposalTitle: invitation.reason === 'proposal' ? (invitation.proposal_title ?? null) : null,
         });
     }
 

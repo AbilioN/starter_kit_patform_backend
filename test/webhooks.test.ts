@@ -223,6 +223,42 @@ describe('POST /v1/crm/webhooks: effects', () => {
     expect(row?.tokenHash).not.toBe(token);
   });
 
+  it('invitation.requested for a proposal says a proposal is waiting (docs/32 §4.1)', async () => {
+    await deliver(t, crmEvent('profile.published', PROFILE));
+    const response = await deliver(
+      t,
+      crmEvent('invitation.requested', {
+        contact_ref: 'contact-2',
+        email: 'noiva@example.test',
+        name: 'Rita Sousa',
+        locale: 'pt',
+        invitation_id: randomUUID(),
+        reason: 'proposal',
+        proposal_title: 'Casamento em junho',
+      }),
+    );
+    expect(response.statusCode).toBe(200);
+
+    const mail = t.mailer.last('noiva@example.test');
+    expect(mail?.subject).toBe('Uma proposta de Quinta A');
+    expect(mail?.text).toContain('Quinta A enviou-lhe uma proposta: Casamento em junho.');
+    expect(mail?.text).toContain('/invite/');
+  });
+
+  it('invitation.requested refuses an unknown reason', async () => {
+    const response = await deliver(
+      t,
+      crmEvent('invitation.requested', {
+        contact_ref: 'c',
+        email: 'z@example.test',
+        name: 'Z',
+        invitation_id: randomUUID(),
+        reason: 'birthday',
+      }),
+    );
+    expect(response.statusCode).toBe(422);
+  });
+
   it('invitation.requested with an unsupported locale falls back to English', async () => {
     await deliver(
       t,

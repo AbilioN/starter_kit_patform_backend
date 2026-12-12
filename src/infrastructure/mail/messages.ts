@@ -23,6 +23,9 @@ interface Copy {
     openLink: string;
     mobile: string;
     expires: (date: string) => string;
+    /** When the invitation was sent with a proposal (docs/32 §4.1). */
+    proposalSubject: (business: string) => string;
+    proposalIntro: (business: string, title: string) => string;
   };
 }
 
@@ -48,6 +51,9 @@ const COPY: Record<Locale, Copy> = {
       openLink: 'Open this link to accept it:',
       mobile: 'Using the mobile app? Choose "I have an invitation" and paste this code:',
       expires: (date) => `The invitation expires on ${date}.`,
+      proposalSubject: (business) => `A proposal from ${business}`,
+      proposalIntro: (business, title) =>
+        `${business} has sent you a proposal: ${title}. Create your account to read it and reply.`,
     },
   },
   pt: {
@@ -71,6 +77,9 @@ const COPY: Record<Locale, Copy> = {
       openLink: 'Abra esta ligação para o aceitar:',
       mobile: 'Está a utilizar a aplicação móvel? Escolha «Tenho um convite» e cole este código:',
       expires: (date) => `O convite expira a ${date}.`,
+      proposalSubject: (business) => `Uma proposta de ${business}`,
+      proposalIntro: (business, title) =>
+        `${business} enviou-lhe uma proposta: ${title}. Crie a sua conta para a ler e responder.`,
     },
   },
   es: {
@@ -94,6 +103,9 @@ const COPY: Record<Locale, Copy> = {
       openLink: 'Abre este enlace para aceptarla:',
       mobile: '¿Usas la aplicación móvil? Elige «Tengo una invitación» y pega este código:',
       expires: (date) => `La invitación caduca el ${date}.`,
+      proposalSubject: (business) => `Una propuesta de ${business}`,
+      proposalIntro: (business, title) =>
+        `${business} te ha enviado una propuesta: ${title}. Crea tu cuenta para leerla y responder.`,
     },
   },
   fr: {
@@ -118,6 +130,9 @@ const COPY: Record<Locale, Copy> = {
       openLink: "Ouvrez ce lien pour l'accepter :",
       mobile: "Vous utilisez l'application mobile ? Choisissez « J'ai une invitation » et collez ce code :",
       expires: (date) => `L'invitation expire le ${date}.`,
+      proposalSubject: (business) => `Une proposition de ${business}`,
+      proposalIntro: (business, title) =>
+        `${business} vous a envoyé une proposition : ${title}. Créez votre compte pour la lire et y répondre.`,
     },
   },
 };
@@ -171,16 +186,20 @@ export function invitationMail(input: {
   token: string;
   expiresAt: Date;
   locale: Locale;
+  /** Set when a proposal is waiting behind the invitation. */
+  proposalTitle?: string | null;
 }): OutgoingMail {
   const copy = COPY[input.locale];
   const date = new Intl.DateTimeFormat(INTL_LOCALE[input.locale], { dateStyle: 'long', timeZone: 'UTC' }).format(
     input.expiresAt,
   );
   const inv = copy.invitation;
+  const intro = input.proposalTitle ? inv.proposalIntro(input.business, input.proposalTitle) : inv.intro(input.business);
+  const subject = input.proposalTitle ? inv.proposalSubject(input.business) : inv.subject(input.business);
   const text = [
     copy.greeting(input.name),
     '',
-    inv.intro(input.business),
+    intro,
     '',
     inv.openLink,
     input.url,
@@ -193,11 +212,11 @@ export function invitationMail(input: {
   ].join('\n');
   const html = layout([
     escapeHtml(copy.greeting(input.name)),
-    escapeHtml(inv.intro(input.business)),
+    escapeHtml(intro),
     `<a href="${escapeHtml(input.url)}" style="display: inline-block; padding: 10px 18px; background: #1f6feb; color: #ffffff; text-decoration: none; border-radius: 6px;">${escapeHtml(inv.button)}</a>`,
     `${escapeHtml(inv.openLink)}<br><a href="${escapeHtml(input.url)}">${escapeHtml(input.url)}</a>`,
     `${escapeHtml(inv.mobile)}<br><code style="font-size: 16px;">${escapeHtml(input.token)}</code>`,
     escapeHtml(inv.expires(date)),
   ]);
-  return { to: input.to, subject: inv.subject(input.business), text, html };
+  return { to: input.to, subject, text, html };
 }

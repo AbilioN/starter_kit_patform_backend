@@ -40,6 +40,22 @@ the bind-mounted folder. After changing
 `package.json`, rebuild with fresh `node_modules`:
 `docker compose up -d --build -V platform-api`.
 
+### Demo customers
+
+`docker compose exec platform-api npm run db:seed` creates three verified
+accounts, password `password123` (refused when `NODE_ENV=production`):
+
+| Account | What it is |
+|---|---|
+| `cliente@demo.test` (Ana) | a **client** of `tenant-a`: an event with its plan, guests, menu and payments |
+| `interessado@demo.test` (Bruno) | **interested** in `tenant-b` (an inquiry sent) |
+| `novo@demo.test` (Carla) | no business yet: the directory and an inquiry |
+
+The CRM half is `php artisan portal:seed-demo` in `starter_kit_backend`
+(contacts, the deal, the event, menus, charges, and the two businesses
+published in the directory). The two share fixed ids (`src/cli/seed.ts`);
+both are idempotent, and either may run first.
+
 Without Docker (Postgres reachable on 5433):
 
 ```bash
@@ -160,7 +176,7 @@ src/
   app.ts                Fastify: CORS, rate limit, error mapping, route scopes
   server.ts             entry point
   logger.ts             pino; invitation tokens are redacted from logged URLs
-  cli/                  keys.ts (npm run keys), migrate.ts (npm run db:migrate)
+  cli/                  keys.ts (npm run keys), migrate.ts (npm run db:migrate), seed.ts (npm run db:seed)
   domain/               account ids, locales, link levels, AppError
   application/          use cases: auth, sessions, email-codes, me, directory,
                         inquiries, links, invitations, webhooks

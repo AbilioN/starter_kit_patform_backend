@@ -28,7 +28,7 @@ export function testConfig(overrides: Record<string, string> = {}): Config {
     CRM_DEFAULT_BASE_URL: CRM_ORIGIN,
     CRM_PUBLIC_BASE_URL: 'http://localhost:8006',
     PORTAL_WEB_URL: 'http://portal.test',
-    CORS_ORIGINS: 'http://localhost:3002',
+    CORS_ORIGINS: 'http://localhost:3005',
     RATE_LIMIT_ENABLED: 'false',
     ...overrides,
   });

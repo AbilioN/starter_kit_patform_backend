@@ -45,8 +45,8 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   MAIL_FROM: z.string().default('Starter Kit <no-reply@platform.local>'),
 
-  PORTAL_WEB_URL: z.string().url().default('http://localhost:3002'),
-  CORS_ORIGINS: listFromEnv.default(['http://localhost:3002']),
+  PORTAL_WEB_URL: z.string().url().default('http://localhost:3005'),
+  CORS_ORIGINS: listFromEnv.default(['http://localhost:3005']),
 
   RATE_LIMIT_ENABLED: booleanFromEnv.default(true),
   RATE_LIMIT_AUTH_PER_MINUTE: z.coerce.number().int().positive().default(10),

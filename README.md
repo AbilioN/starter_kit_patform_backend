@@ -100,8 +100,8 @@ one Docker gateway address).
 | `CRM_TIMEOUT_MS` | `10000` | |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` / `SMTP_USER` / `SMTP_PASSWORD` | `mailpit` / `1025` / `false` / — / — | |
 | `MAIL_FROM` | `Starter Kit <no-reply@platform.local>` | |
-| `PORTAL_WEB_URL` | `http://localhost:3002` | Invitation links: `${PORTAL_WEB_URL}/invite/<token>` |
-| `CORS_ORIGINS` | `http://localhost:3002` | Comma-separated; `*` allows any |
+| `PORTAL_WEB_URL` | `http://localhost:3005` | Invitation links: `${PORTAL_WEB_URL}/invite/<token>` |
+| `CORS_ORIGINS` | `http://localhost:3005` | Comma-separated; `*` allows any |
 | `RATE_LIMIT_ENABLED` | `true` | |
 | `RATE_LIMIT_AUTH_PER_MINUTE` | `10` | Per address on register/login/resend/forgot/reset; ×3 on verify/refresh |
 | `TRUST_PROXY` | `false` | Set behind a reverse proxy so limits see the client |

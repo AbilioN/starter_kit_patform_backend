@@ -63,9 +63,9 @@ describe('system endpoints', () => {
           'access-control-request-headers': 'content-type,authorization,idempotency-key',
         },
       });
-    const allowed = await preflight('http://localhost:3002');
+    const allowed = await preflight('http://localhost:3005');
     expect(allowed.statusCode).toBe(204);
-    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3002');
+    expect(allowed.headers['access-control-allow-origin']).toBe('http://localhost:3005');
     expect(String(allowed.headers['access-control-allow-headers']).toLowerCase()).toContain('idempotency-key');
 
     const denied = await preflight('http://evil.test');
